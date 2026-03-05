@@ -1,10 +1,10 @@
 # Architecture — ponglix
 
-## Overview
+## 🏗️ Overview
 
 Ponglix is a single-file HTML5 Canvas game with no dependencies and no build step. All logic is embedded in `index.html` — CSS for styling, a `<canvas>` element for rendering, and a `<script>` block containing the full game engine.
 
-## Tech Stack
+## 🛠️ Tech Stack
 
 | Layer      | Technology                     |
 | ---------- | ------------------------------ |
@@ -15,7 +15,7 @@ Ponglix is a single-file HTML5 Canvas game with no dependencies and no build ste
 | Storage    | localStorage (high score)      |
 | Deployment | GitHub Pages (static file)     |
 
-## Component Diagram
+## 🗺️ Component Diagram
 
 ```mermaid
 graph TD
@@ -50,7 +50,7 @@ graph TD
     OSC --> SCORE_SOUND[Score Sound]
 ```
 
-## Data Flow Diagram
+## 🔄 Data Flow Diagram
 
 ```mermaid
 flowchart LR
@@ -71,7 +71,7 @@ flowchart LR
     LOCAL_STORE -->|high score| GAME_STATE
 ```
 
-## Game State Machine
+## 🎮 Game State Machine
 
 ```mermaid
 stateDiagram-v2
@@ -83,7 +83,7 @@ stateDiagram-v2
     GAME_OVER --> TITLE : Restart (Enter / Tap)
 ```
 
-## File Structure
+## 📁 File Structure
 
 ```
 ponglix/
@@ -98,7 +98,7 @@ ponglix/
 └── LICENSE
 ```
 
-## Design Decisions
+## 🧩 Design Decisions
 
 | Decision            | Choice                           | Rationale                                      |
 | ------------------- | -------------------------------- | ---------------------------------------------- |
