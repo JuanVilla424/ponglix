@@ -1,6 +1,6 @@
 {
   "name": "ponglix",
-  "version": "0.0.4",
+  "version": "0.1.0",
   "scripts": {
     "start": "npx serve .",
     "build": "echo No build step needed",
