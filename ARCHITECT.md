@@ -30,24 +30,29 @@ graph TD
     GSM -->|GAME_OVER| GAME_OVER_SCREEN[Game Over Screen]
 
     RENDERER[Renderer] -->|shadowBlur + shadowColor| CANVAS[Canvas 2D Context]
-    RENDERER --> BALL_DRAW[Ball Draw]
-    RENDERER --> PADDLE_DRAW[Paddle Draw]
-    RENDERER --> SCORE_DRAW[Score Draw]
+    RENDERER --> BALL_DRAW[Ball Draw - arc + trail]
+    RENDERER --> PADDLE_DRAW[Paddle Draw - dual glow pass]
+    RENDERER --> SCORE_DRAW[Score Draw - colored glow]
     RENDERER --> EFFECTS[Neon Glow Effects]
+    RENDERER --> SCANLINES[CRT Scanlines]
+    RENDERER --> SCREEN_SHAKE[Screen Shake - ctx.translate]
+    RENDERER --> SCORE_FLASH[Score Flash Overlay]
+    RENDERER --> BALL_TRAIL[Ball Trail - position history]
 
     PHYSICS[Physics Engine] --> BALL_MOVE[Ball Movement]
     PHYSICS --> AABB[AABB Collision Detection]
     PHYSICS --> REFLECT[Angle Reflection]
-    PHYSICS --> SCREEN_SHAKE[Screen Shake]
 
     INPUT[Input Manager] --> KEYBOARD[Keyboard Events]
     INPUT --> TOUCH[Touch Events]
     INPUT --> AI[AI Controller]
 
     AUDIO[AudioManager] --> OSC[OscillatorNode - Square Wave]
-    OSC --> HIT_SOUND[Paddle Hit Sound]
-    OSC --> WALL_SOUND[Wall Bounce Sound]
-    OSC --> SCORE_SOUND[Score Sound]
+    OSC --> HIT_SOUND[Paddle Hit 440Hz 50ms]
+    OSC --> WALL_SOUND[Wall Bounce 220Hz 30ms]
+    OSC --> SCORE_SOUND[Score Arpeggio 330-440-660Hz]
+    OSC --> GAMEOVER_SOUND[Game Over Sweep 440-110Hz]
+    OSC --> MENU_SOUND[Menu Select 880Hz 80ms]
 ```
 
 ## 🔄 Data Flow Diagram
@@ -101,11 +106,17 @@ ponglix/
 
 ## 🧩 Design Decisions
 
-| Decision            | Choice                           | Rationale                                      |
-| ------------------- | -------------------------------- | ---------------------------------------------- |
-| Single file         | index.html                       | Zero friction — open and play, no build needed |
-| No dependencies     | Vanilla JS + Canvas API          | Lightweight, no supply chain risk, long-lived  |
-| Web Audio synthesis | OscillatorNode square waves      | No audio files to host; works offline          |
-| Canvas 2D           | `shadowBlur` + `shadowColor`     | Neon glow without WebGL complexity             |
-| Collision           | AABB (Axis-Aligned Bounding Box) | Sufficient for Pong; simple and fast           |
-| Deployment          | GitHub Pages                     | Free static hosting for a single HTML file     |
+| Decision            | Choice                             | Rationale                                      |
+| ------------------- | ---------------------------------- | ---------------------------------------------- |
+| Single file         | index.html                         | Zero friction — open and play, no build needed |
+| No dependencies     | Vanilla JS + Canvas API            | Lightweight, no supply chain risk, long-lived  |
+| Web Audio synthesis | OscillatorNode square waves        | No audio files to host; works offline          |
+| Canvas 2D           | `shadowBlur` + `shadowColor`       | Neon glow without WebGL complexity             |
+| Dual draw pass      | Inner glow + outer bloom           | Layered shadowBlur passes create neon bloom    |
+| Ball trail          | 10-position history array          | Decreasing radius + alpha per frame            |
+| Screen shake        | `ctx.translate` with random offset | Standard game-dev pattern, easy to implement   |
+| Score flash         | Full-canvas rect overlay           | Immediate visual feedback on score events      |
+| CRT scanlines       | Horizontal lines globalAlpha=0.03  | Retro aesthetic without performance cost       |
+| AudioContext lazy   | Init on first user gesture         | Browser autoplay policy compliance             |
+| Collision           | AABB (Axis-Aligned Bounding Box)   | Sufficient for Pong; simple and fast           |
+| Deployment          | GitHub Pages                       | Free static hosting for a single HTML file     |
