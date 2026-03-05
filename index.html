@@ -5,11 +5,485 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Ponglix</title>
     <style>
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: #0a0a0a;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        font-family: monospace;
+      }
+      canvas {
+        display: block;
+        background: #0a0a0a;
+      }
     </style>
   </head>
   <body>
     <canvas id="game"></canvas>
     <script>
+      // ── Constants ──────────────────────────────────────────────────────────
+      const W = 800;
+      const H = 600;
+      const PADDLE_W = 12;
+      const PADDLE_H = 90;
+      const BALL_SIZE = 10;
+      const PADDLE_SPEED = 400;
+      const BALL_SPEED_INIT = 350;
+      const BALL_SPEED_CAP = 700;
+      const BALL_SPEED_INC = 1.05;
+      const WIN_SCORE = 11;
+      const MAX_BOUNCE_ANGLE = (60 * Math.PI) / 180;
+
+      const COLOR_BG = "#0a0a0a";
+      const COLOR_CYAN = "#00ffff";
+      const COLOR_MAGENTA = "#ff00ff";
+      const COLOR_WHITE = "#ffffff";
+      const COLOR_GRAY = "#333333";
+
+      const STATE = { TITLE: 0, MODE_SELECT: 1, PLAY: 2, PAUSED: 3, GAME_OVER: 4 };
+
+      // ── Canvas & Context ───────────────────────────────────────────────────
+      const canvas = document.getElementById("game");
+      const ctx = canvas.getContext("2d");
+
+      // ── Input ──────────────────────────────────────────────────────────────
+      const keysDown = {};
+      const GAME_KEYS = ["w", "s", "arrowup", "arrowdown", " ", "enter", "1", "2"];
+
+      document.addEventListener("keydown", (e) => {
+        const k = e.key.toLowerCase();
+        if (GAME_KEYS.includes(k)) e.preventDefault();
+        keysDown[k] = true;
+      });
+      document.addEventListener("keyup", (e) => {
+        keysDown[e.key.toLowerCase()] = false;
+      });
+
+      // ── Paddle ─────────────────────────────────────────────────────────────
+      function makePaddle(x, color) {
+        return {
+          x,
+          y: H / 2 - PADDLE_H / 2,
+          width: PADDLE_W,
+          height: PADDLE_H,
+          speed: PADDLE_SPEED,
+          score: 0,
+          color,
+          update(dt, upKey, downKey) {
+            if (keysDown[upKey]) this.y -= this.speed * dt;
+            if (keysDown[downKey]) this.y += this.speed * dt;
+            this.y = Math.max(0, Math.min(H - this.height, this.y));
+          },
+          draw() {
+            ctx.fillStyle = this.color;
+            ctx.shadowColor = this.color;
+            ctx.shadowBlur = 12;
+            ctx.fillRect(this.x, this.y, this.width, this.height);
+            ctx.shadowBlur = 0;
+          },
+        };
+      }
+
+      // ── Ball ───────────────────────────────────────────────────────────────
+      const ball = {
+        x: W / 2,
+        y: H / 2,
+        vx: 0,
+        vy: 0,
+        speed: BALL_SPEED_INIT,
+        size: BALL_SIZE,
+        lastScorer: 1,
+        reset() {
+          this.x = W / 2;
+          this.y = H / 2;
+          this.speed = BALL_SPEED_INIT;
+          const angle = ((Math.random() * 60 - 30) * Math.PI) / 180;
+          const dir = this.lastScorer === 1 ? 1 : -1;
+          this.vx = dir * this.speed * Math.cos(angle);
+          this.vy = this.speed * Math.sin(angle);
+        },
+        update(dt) {
+          this.x += this.vx * dt;
+          this.y += this.vy * dt;
+          if (this.y - this.size / 2 < 0) {
+            this.y = this.size / 2;
+            this.vy = Math.abs(this.vy);
+          }
+          if (this.y + this.size / 2 > H) {
+            this.y = H - this.size / 2;
+            this.vy = -Math.abs(this.vy);
+          }
+        },
+        draw() {
+          ctx.fillStyle = COLOR_WHITE;
+          ctx.shadowColor = COLOR_WHITE;
+          ctx.shadowBlur = 10;
+          ctx.fillRect(
+            this.x - this.size / 2,
+            this.y - this.size / 2,
+            this.size,
+            this.size
+          );
+          ctx.shadowBlur = 0;
+        },
+      };
+
+      // ── AI ─────────────────────────────────────────────────────────────────
+      const ai = {
+        offset: 0,
+        lastOffsetTime: 0,
+        update(dt, paddle) {
+          const now = performance.now();
+          if (now - this.lastOffsetTime > 500) {
+            this.offset = (Math.random() * 60 - 30);
+            this.lastOffsetTime = now;
+          }
+          // Only react when ball is on AI's half
+          if (ball.x > W / 2) {
+            const target = ball.y + this.offset - paddle.height / 2;
+            const aiSpeed = 0.85 * PADDLE_SPEED;
+            if (paddle.y < target) {
+              paddle.y += aiSpeed * dt;
+            } else {
+              paddle.y -= aiSpeed * dt;
+            }
+            paddle.y = Math.max(0, Math.min(H - paddle.height, paddle.y));
+          }
+        },
+      };
+
+      // ── Collision ──────────────────────────────────────────────────────────
+      function checkPaddleCollision(paddle, isLeft) {
+        const bLeft = ball.x - ball.size / 2;
+        const bRight = ball.x + ball.size / 2;
+        const bTop = ball.y - ball.size / 2;
+        const bBottom = ball.y + ball.size / 2;
+        const pLeft = paddle.x;
+        const pRight = paddle.x + paddle.width;
+        const pTop = paddle.y;
+        const pBottom = paddle.y + paddle.height;
+
+        if (bRight >= pLeft && bLeft <= pRight && bBottom >= pTop && bTop <= pBottom) {
+          const paddleCenter = paddle.y + paddle.height / 2;
+          const hitOffset = ball.y - paddleCenter;
+          const normalized = hitOffset / (paddle.height / 2);
+          const bounceAngle = normalized * MAX_BOUNCE_ANGLE;
+
+          if (isLeft) {
+            ball.x = pRight + ball.size / 2;
+            ball.vx = Math.abs(ball.vx);
+          } else {
+            ball.x = pLeft - ball.size / 2;
+            ball.vx = -Math.abs(ball.vx);
+          }
+          ball.speed = Math.min(ball.speed * BALL_SPEED_INC, BALL_SPEED_CAP);
+          const dir = isLeft ? 1 : -1;
+          ball.vx = dir * ball.speed * Math.cos(bounceAngle);
+          ball.vy = ball.speed * Math.sin(bounceAngle);
+        }
+      }
+
+      // ── Game State ─────────────────────────────────────────────────────────
+      let state = STATE.TITLE;
+      let mode = 1; // 1 = single player, 2 = two player
+      let blink = false;
+      let blinkTimer = 0;
+      let highScore = parseInt(localStorage.getItem("ponglix_highscore") || "0", 10);
+      let winnerLabel = "";
+      let lastTimestamp = null;
+
+      let p1, p2;
+
+      function initGame() {
+        p1 = makePaddle(20, COLOR_CYAN);
+        p2 = makePaddle(W - 20 - PADDLE_W, COLOR_MAGENTA);
+        p1.score = 0;
+        p2.score = 0;
+        ball.lastScorer = 1;
+        ball.reset();
+      }
+
+      // ── Enter key edge detection ───────────────────────────────────────────
+      let enterWasDown = false;
+      let spaceWasDown = false;
+      let key1WasDown = false;
+      let key2WasDown = false;
+
+      function enterPressed() {
+        const down = !!keysDown["enter"];
+        const pressed = down && !enterWasDown;
+        enterWasDown = down;
+        return pressed;
+      }
+
+      function spacePressed() {
+        const down = !!keysDown[" "];
+        const pressed = down && !spaceWasDown;
+        spaceWasDown = down;
+        return pressed;
+      }
+
+      function key1Pressed() {
+        const down = !!keysDown["1"];
+        const pressed = down && !key1WasDown;
+        key1WasDown = down;
+        return pressed;
+      }
+
+      function key2Pressed() {
+        const down = !!keysDown["2"];
+        const pressed = down && !key2WasDown;
+        key2WasDown = down;
+        return pressed;
+      }
+
+      // ── Update ─────────────────────────────────────────────────────────────
+      function update(dt) {
+        blinkTimer += dt;
+        if (blinkTimer >= 0.5) {
+          blink = !blink;
+          blinkTimer = 0;
+        }
+
+        if (state === STATE.TITLE) {
+          if (enterPressed()) {
+            state = STATE.MODE_SELECT;
+          }
+        } else if (state === STATE.MODE_SELECT) {
+          if (key1Pressed()) {
+            mode = 1;
+            initGame();
+            state = STATE.PLAY;
+          } else if (key2Pressed()) {
+            mode = 2;
+            initGame();
+            state = STATE.PLAY;
+          }
+        } else if (state === STATE.PLAY) {
+          if (spacePressed()) {
+            state = STATE.PAUSED;
+            return;
+          }
+          p1.update(dt, "w", "s");
+          if (mode === 1) {
+            ai.update(dt, p2);
+          } else {
+            p2.update(dt, "arrowup", "arrowdown");
+          }
+          ball.update(dt);
+          checkPaddleCollision(p1, true);
+          checkPaddleCollision(p2, false);
+
+          if (ball.x + ball.size / 2 < 0) {
+            p2.score++;
+            ball.lastScorer = 2;
+            if (p2.score >= WIN_SCORE) {
+              winnerLabel = "PLAYER 2 WINS!";
+              saveHighScore();
+              state = STATE.GAME_OVER;
+            } else {
+              ball.reset();
+            }
+          } else if (ball.x - ball.size / 2 > W) {
+            p1.score++;
+            ball.lastScorer = 1;
+            if (p1.score >= WIN_SCORE) {
+              winnerLabel = "PLAYER 1 WINS!";
+              saveHighScore();
+              state = STATE.GAME_OVER;
+            } else {
+              ball.reset();
+            }
+          }
+        } else if (state === STATE.PAUSED) {
+          if (spacePressed()) {
+            state = STATE.PLAY;
+          }
+        } else if (state === STATE.GAME_OVER) {
+          if (enterPressed()) {
+            state = STATE.TITLE;
+          }
+        }
+      }
+
+      function saveHighScore() {
+        const total = p1.score + p2.score;
+        if (total > highScore) {
+          highScore = total;
+          localStorage.setItem("ponglix_highscore", String(highScore));
+        }
+      }
+
+      // ── Draw ───────────────────────────────────────────────────────────────
+      function drawCenterLine() {
+        ctx.fillStyle = COLOR_GRAY;
+        const dashH = 15;
+        const gap = 10;
+        const x = W / 2 - 2;
+        for (let y = 0; y < H; y += dashH + gap) {
+          ctx.fillRect(x, y, 4, dashH);
+        }
+      }
+
+      function drawHUD() {
+        ctx.font = "32px monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+
+        ctx.fillStyle = COLOR_CYAN;
+        ctx.shadowColor = COLOR_CYAN;
+        ctx.shadowBlur = 8;
+        ctx.fillText(String(p1.score), W / 4, 20);
+
+        ctx.fillStyle = COLOR_MAGENTA;
+        ctx.shadowColor = COLOR_MAGENTA;
+        ctx.shadowBlur = 8;
+        ctx.fillText(String(p2.score), (3 * W) / 4, 20);
+
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = COLOR_GRAY;
+        ctx.font = "12px monospace";
+        ctx.fillText("FIRST TO 11", W / 2, H - 24);
+      }
+
+      function drawTitle() {
+        ctx.clearRect(0, 0, W, H);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        ctx.font = "bold 48px monospace";
+        ctx.fillStyle = COLOR_CYAN;
+        ctx.shadowColor = COLOR_CYAN;
+        ctx.shadowBlur = 20;
+        ctx.fillText("PONGLIX", W / 2, H / 2 - 80);
+
+        ctx.shadowBlur = 0;
+        ctx.font = "16px monospace";
+        ctx.fillStyle = COLOR_MAGENTA;
+        ctx.fillText("A RETRO NEON PONG GAME", W / 2, H / 2 - 30);
+
+        if (blink) {
+          ctx.fillStyle = COLOR_WHITE;
+          ctx.font = "18px monospace";
+          ctx.fillText("PRESS ENTER TO START", W / 2, H / 2 + 40);
+        }
+      }
+
+      function drawModeSelect() {
+        ctx.clearRect(0, 0, W, H);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        ctx.font = "bold 36px monospace";
+        ctx.fillStyle = COLOR_WHITE;
+        ctx.shadowColor = COLOR_WHITE;
+        ctx.shadowBlur = 10;
+        ctx.fillText("SELECT MODE", W / 2, H / 2 - 80);
+        ctx.shadowBlur = 0;
+
+        ctx.font = "22px monospace";
+        ctx.fillStyle = COLOR_CYAN;
+        ctx.fillText("1  —  SINGLE PLAYER  (vs AI)", W / 2, H / 2);
+
+        ctx.fillStyle = COLOR_MAGENTA;
+        ctx.fillText("2  —  TWO PLAYERS  (local)", W / 2, H / 2 + 50);
+      }
+
+      function drawPlay() {
+        ctx.clearRect(0, 0, W, H);
+        drawCenterLine();
+        p1.draw();
+        p2.draw();
+        ball.draw();
+        drawHUD();
+      }
+
+      function drawPaused() {
+        drawPlay();
+        ctx.fillStyle = "rgba(0,0,0,0.5)";
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = "bold 48px monospace";
+        ctx.fillStyle = COLOR_WHITE;
+        ctx.shadowColor = COLOR_WHITE;
+        ctx.shadowBlur = 16;
+        ctx.fillText("PAUSED", W / 2, H / 2 - 30);
+        ctx.shadowBlur = 0;
+
+        ctx.font = "18px monospace";
+        ctx.fillStyle = COLOR_GRAY;
+        ctx.fillText("PRESS SPACE TO RESUME", W / 2, H / 2 + 30);
+      }
+
+      function drawGameOver() {
+        ctx.clearRect(0, 0, W, H);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        ctx.font = "bold 40px monospace";
+        const winColor = winnerLabel.startsWith("PLAYER 1") ? COLOR_CYAN : COLOR_MAGENTA;
+        ctx.fillStyle = winColor;
+        ctx.shadowColor = winColor;
+        ctx.shadowBlur = 16;
+        ctx.fillText(winnerLabel, W / 2, H / 2 - 90);
+        ctx.shadowBlur = 0;
+
+        ctx.font = "24px monospace";
+        ctx.fillStyle = COLOR_WHITE;
+        ctx.fillText(p1.score + "  —  " + p2.score, W / 2, H / 2 - 30);
+
+        ctx.font = "16px monospace";
+        ctx.fillStyle = COLOR_GRAY;
+        ctx.fillText("HIGH SCORE: " + highScore, W / 2, H / 2 + 20);
+
+        if (blink) {
+          ctx.fillStyle = COLOR_WHITE;
+          ctx.font = "18px monospace";
+          ctx.fillText("PRESS ENTER TO RESTART", W / 2, H / 2 + 70);
+        }
+      }
+
+      function draw() {
+        if (state === STATE.TITLE) {
+          drawTitle();
+        } else if (state === STATE.MODE_SELECT) {
+          drawModeSelect();
+        } else if (state === STATE.PLAY) {
+          drawPlay();
+        } else if (state === STATE.PAUSED) {
+          drawPaused();
+        } else if (state === STATE.GAME_OVER) {
+          drawGameOver();
+        }
+      }
+
+      // ── Game Loop ──────────────────────────────────────────────────────────
+      function loop(timestamp) {
+        if (lastTimestamp === null) lastTimestamp = timestamp;
+        let dt = (timestamp - lastTimestamp) / 1000;
+        dt = Math.min(dt, 1 / 30);
+        lastTimestamp = timestamp;
+
+        update(dt);
+        draw();
+
+        requestAnimationFrame(loop);
+      }
+
+      // ── Init ───────────────────────────────────────────────────────────────
+      document.addEventListener("DOMContentLoaded", () => {
+        canvas.width = W;
+        canvas.height = H;
+        p1 = makePaddle(20, COLOR_CYAN);
+        p2 = makePaddle(W - 20 - PADDLE_W, COLOR_MAGENTA);
+        requestAnimationFrame(loop);
+      });
     </script>
   </body>
 </html>
