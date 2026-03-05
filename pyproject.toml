@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "ponglix"
-version = "0.0.2"
+version = "0.0.3"
 description = ""
 package-mode = false
 
