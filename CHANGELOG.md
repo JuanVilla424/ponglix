@@ -1,27 +1,29 @@
-# 📋 Changelog
+## [0.1.0] - 2026-03-05
 
-All notable changes to this project will be documented in this file.
+### Features
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+- **core**: add mobile touch controls, responsive scaling, and github pages deploy (`minor candidate`)
+- **core**: add mobile touch controls, orientation hint, and touch-aware ui text (`minor candidate`)
+- **core**: add neon glow, ball trail, scanlines, screen shake, score flash, and web audio sound effects (`minor candidate`)
+- **core**: implement complete pong game engine with state machine, ai, and high score (`minor candidate`)
+- **core**: initialize ponglix project scaffold (`patch candidate`)
 
-## 🔓 [Unreleased]
+### Bug Fixes
 
-### ✅ Added
+- **core**: guard against NaN high score from tampered localStorage (`patch candidate`)
 
-- Complete pong game engine in single `index.html` — no dependencies, no build step
-- State machine: TITLE → MODE_SELECT → PLAY ↔ PAUSED → GAME_OVER → TITLE
-- 1-player vs AI mode with imperfect tracking (random ±30px offset, recalculated every 500ms)
-- 2-player local mode with full keyboard input (W/S for P1, Arrow Up/Down for P2)
-- AABB collision with angle reflection based on paddle hit offset
-- Ball speed escalation on each paddle hit (5% per hit, capped at 700 px/sec)
-- Neon glow rendering via Canvas `shadowBlur` + `shadowColor`
-- Web Audio API synthesized sound effects (square wave oscillators, no audio files)
-- Screen shake on paddle hit and scoring events
-- Touch controls for mobile browsers
-- localStorage high score persistence across sessions
-- Score to 11 win condition with GAME_OVER screen
-- Spacebar pause/resume toggle during gameplay
-- Blinking "PRESS ENTER TO START" prompt on title screen (500ms toggle)
-- Center dashed line and "FIRST TO 11" HUD element
-- NaN guard for high score read from localStorage
+### Documentation
+
+- **core**: update changelog
+- **core**: update architect and context to document neon effects, audio manager, and screen effects (`patch candidate`)
+- **core**: fix changelog emoji headers and remove placeholder text from code of conduct (`patch candidate`)
+- **core**: add mode_select state to architect diagram and context (`patch candidate`)
+
+### Chores
+
+- **core**: add emoji section headers to architect and context docs (`patch candidate`)
+- **core**: remove legacy scaffolding and refine project documentation (`patch candidate`)
+
+### Other Changes
+
+- Initial commit
