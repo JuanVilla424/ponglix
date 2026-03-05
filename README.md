@@ -8,6 +8,8 @@
 
 A retro neon Pong game built with pure HTML5 Canvas and vanilla JavaScript. Zero dependencies, single file, synthesized sound effects via Web Audio API.
 
+**🎮 Live demo:** https://JuanVilla424.github.io/ponglix/
+
 ---
 
 ## 📚 Table of Contents
@@ -32,7 +34,8 @@ A retro neon Pong game built with pure HTML5 Canvas and vanilla JavaScript. Zero
 - **Neon glow aesthetic** — Canvas `shadowBlur` + `shadowColor` for retro visuals
 - **Web Audio sounds** — Synthesized sound effects via `OscillatorNode` (square waves), no audio files required
 - **Screen shake** — Impact feedback for immersive gameplay
-- **Mobile touch support** — Touch controls for phones and tablets
+- **Mobile touch controls** — Touch zones for left/right paddles, tap center to pause, landscape hint
+- **Responsive design** — Canvas scales to fit any viewport while maintaining 800x600 internal resolution
 - **Score to 11** — Classic Pong win condition
 - **localStorage high score** — Persistent personal best across sessions
 

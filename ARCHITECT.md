@@ -44,8 +44,10 @@ graph TD
     PHYSICS --> REFLECT[Angle Reflection]
 
     INPUT[Input Manager] --> KEYBOARD[Keyboard Events]
-    INPUT --> TOUCH[Touch Events]
+    INPUT --> TOUCH[Touch Events - touchstart/touchmove]
+    INPUT --> TOUCH_ZONES[Touch Zones - left/right halves]
     INPUT --> AI[AI Controller]
+    INPUT --> RESPONSIVE[Responsive Scaling - CSS + devicePixelRatio]
 
     AUDIO[AudioManager] --> OSC[OscillatorNode - Square Wave]
     OSC --> HIT_SOUND[Paddle Hit 440Hz 50ms]
@@ -93,8 +95,11 @@ stateDiagram-v2
 
 ```
 ponglix/
-├── index.html          # Entire game (HTML + CSS + JS)
-├── package.json        # Minimal metadata + start script
+├── index.html                        # Entire game (HTML + CSS + JS)
+├── package.json                      # Minimal metadata + start script
+├── .github/
+│   └── workflows/
+│       └── deploy.yml                # GitHub Pages CD workflow (push to main)
 ├── .gitignore
 ├── README.md
 ├── ARCHITECT.md
@@ -106,17 +111,24 @@ ponglix/
 
 ## 🧩 Design Decisions
 
-| Decision            | Choice                             | Rationale                                      |
-| ------------------- | ---------------------------------- | ---------------------------------------------- |
-| Single file         | index.html                         | Zero friction — open and play, no build needed |
-| No dependencies     | Vanilla JS + Canvas API            | Lightweight, no supply chain risk, long-lived  |
-| Web Audio synthesis | OscillatorNode square waves        | No audio files to host; works offline          |
-| Canvas 2D           | `shadowBlur` + `shadowColor`       | Neon glow without WebGL complexity             |
-| Dual draw pass      | Inner glow + outer bloom           | Layered shadowBlur passes create neon bloom    |
-| Ball trail          | 10-position history array          | Decreasing radius + alpha per frame            |
-| Screen shake        | `ctx.translate` with random offset | Standard game-dev pattern, easy to implement   |
-| Score flash         | Full-canvas rect overlay           | Immediate visual feedback on score events      |
-| CRT scanlines       | Horizontal lines globalAlpha=0.03  | Retro aesthetic without performance cost       |
-| AudioContext lazy   | Init on first user gesture         | Browser autoplay policy compliance             |
-| Collision           | AABB (Axis-Aligned Bounding Box)   | Sufficient for Pong; simple and fast           |
-| Deployment          | GitHub Pages                       | Free static hosting for a single HTML file     |
+| Decision            | Choice                                   | Rationale                                                |
+| ------------------- | ---------------------------------------- | -------------------------------------------------------- |
+| Single file         | index.html                               | Zero friction — open and play, no build needed           |
+| No dependencies     | Vanilla JS + Canvas API                  | Lightweight, no supply chain risk, long-lived            |
+| Web Audio synthesis | OscillatorNode square waves              | No audio files to host; works offline                    |
+| Canvas 2D           | `shadowBlur` + `shadowColor`             | Neon glow without WebGL complexity                       |
+| Dual draw pass      | Inner glow + outer bloom                 | Layered shadowBlur passes create neon bloom              |
+| Ball trail          | 10-position history array                | Decreasing radius + alpha per frame                      |
+| Screen shake        | `ctx.translate` with random offset       | Standard game-dev pattern, easy to implement             |
+| Score flash         | Full-canvas rect overlay                 | Immediate visual feedback on score events                |
+| CRT scanlines       | Horizontal lines globalAlpha=0.03        | Retro aesthetic without performance cost                 |
+| AudioContext lazy   | Init on first user gesture               | Browser autoplay policy compliance                       |
+| Collision           | AABB (Axis-Aligned Bounding Box)         | Sufficient for Pong; simple and fast                     |
+| Responsive scaling  | CSS size via `Math.min(vw/800, vh/600)`  | Internal 800×600 stays fixed; CSS scales display size    |
+| HiDPI support       | `canvas.width = 800 * dpr`, `ctx.scale`  | Crisp rendering on retina/high-DPI screens               |
+| Touch controls      | `touchstart`/`touchmove` → canvas coords | Smooth paddle targeting via `getBoundingClientRect()`    |
+| Touch detection     | `(hover:none) and (pointer:coarse)` CSS  | More reliable than `ontouchstart`; also controls UI show |
+| Landscape hint      | Portrait overlay when `innerH > innerW`  | Guides mobile users to best play orientation             |
+| Zoom prevention     | `maximum-scale=1.0, user-scalable=no`    | Prevents accidental pinch-zoom during gameplay           |
+| Scroll prevention   | `overscroll-behavior: none` on html/body | Prevents pull-to-refresh interfering with touch input    |
+| Deployment          | GitHub Actions → GitHub Pages            | Automated CD on push to main; free static hosting        |
