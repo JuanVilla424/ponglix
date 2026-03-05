@@ -192,6 +192,7 @@
       let blink = false;
       let blinkTimer = 0;
       let highScore = parseInt(localStorage.getItem("ponglix_highscore") || "0", 10);
+      if (isNaN(highScore) || highScore < 0) highScore = 0;
       let winnerLabel = "";
       let lastTimestamp = null;
 
