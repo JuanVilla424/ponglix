@@ -10,7 +10,7 @@ The entire game lives in `index.html`:
 
 - **`<style>`** — Inline CSS (dark background, canvas centering, responsive layout)
 - **`<canvas id="game">`** — The render target (800×600 logical resolution)
-- **`<script>`** — All game logic: state machine, renderer, physics, input, audio
+- **`<script>`** — All game logic: state machine (TITLE→MODE_SELECT→PLAY→PAUSED/GAME_OVER), renderer, physics, input, audio
 
 No build step. No dependencies. No bundler. Deploy by copying the single file.
 

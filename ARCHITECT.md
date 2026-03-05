@@ -76,11 +76,12 @@ flowchart LR
 ```mermaid
 stateDiagram-v2
     [*] --> TITLE
-    TITLE --> PLAY : Start (Enter / Tap)
-    PLAY --> PAUSED : Pause (Escape)
-    PAUSED --> PLAY : Resume (Escape)
+    TITLE --> MODE_SELECT : Enter
+    MODE_SELECT --> PLAY : 1 (Single Player) or 2 (Two Players)
+    PLAY --> PAUSED : Space
+    PAUSED --> PLAY : Space
     PLAY --> GAME_OVER : Score reaches 11
-    GAME_OVER --> TITLE : Restart (Enter / Tap)
+    GAME_OVER --> TITLE : Enter
 ```
 
 ## 📁 File Structure
