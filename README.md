@@ -10,17 +10,22 @@ A retro neon Pong game built with pure HTML5 Canvas and vanilla JavaScript. Zero
 
 ---
 
-## Table of Contents
+## 📚 Table of Contents
 
-- [Features](#features)
-- [Getting Started](#getting-started)
-- [Contributing](#contributing)
-- [Contact](#contact)
-- [License](#license)
+- [🌟 Features](#-features)
+- [🚀 Getting Started](#-getting-started)
+  - [📋 Prerequisites](#-prerequisites)
+  - [🔨 Installation](#-installation)
+  - [🔧 Environment Setup](#-environment-setup)
+  - [🛸 Pre-Commit Hooks](#-pre-commit-hooks)
+- [📋 Scripts](#-scripts)
+- [🤝 Contributing](#-contributing)
+- [📫 Contact](#-contact)
+- [📜 License](#-license)
 
 ---
 
-## Features
+## 🌟 Features
 
 - **1P vs AI** — Play against an adaptive computer opponent
 - **2P Local** — Two-player mode on the same keyboard
@@ -33,7 +38,21 @@ A retro neon Pong game built with pure HTML5 Canvas and vanilla JavaScript. Zero
 
 ---
 
-## Getting Started
+## 🚀 Getting Started
+
+### 📋 Prerequisites
+
+- Any modern browser with Canvas 2D and Web Audio API support (Chrome 60+, Firefox 55+, Safari 11+)
+- No Node.js, npm, or build tools required to play the game
+
+### 🔨 Installation
+
+```bash
+git clone https://github.com/JuanVilla424/ponglix.git
+cd ponglix
+```
+
+### 🔧 Environment Setup
 
 Just open `index.html` in any modern browser — no install, no build step.
 
@@ -43,22 +62,41 @@ open index.html
 
 # Option 2: Serve locally
 npx serve .
+# Then visit http://localhost:3000
+```
+
+### 🛸 Pre-Commit Hooks
+
+```bash
+pip install pre-commit
+pre-commit install
+pre-commit run --all-files
 ```
 
 ---
 
-## Contributing
+## 📋 Scripts
 
-Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines on how to submit changes.
+| Script  | Command                     | Description                         |
+| ------- | --------------------------- | ----------------------------------- |
+| `start` | `npx serve .`               | Serve the game locally on port 3000 |
+| `build` | `echo No build step needed` | No compilation required             |
+| `test`  | `npm run test`              | Run the test suite                  |
 
 ---
 
-## Contact
+## 🤝 Contributing
+
+Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for our community standards before submitting changes.
+
+---
+
+## 📫 Contact
 
 Maintainer: [JuanVilla424](https://github.com/JuanVilla424)
 
 ---
 
-## License
+## 📜 License
 
-This project is licensed under the MIT License — see [LICENSE](LICENSE) for details.
+This project is licensed under the MIT License. You are free to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the software, provided the original copyright notice and permission notice appear in all copies. See [LICENSE](LICENSE) for full details.
