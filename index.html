@@ -49,18 +49,90 @@
       const canvas = document.getElementById("game");
       const ctx = canvas.getContext("2d");
 
+      // ── Audio Manager ──────────────────────────────────────────────────────
+      const AudioManager = {
+        actx: null,
+        init() {
+          if (!this.actx) {
+            this.actx = new (window.AudioContext || window.webkitAudioContext)();
+          }
+        },
+        playTone(freq, duration, type) {
+          if (!this.actx) return;
+          const t = type || "square";
+          const osc = this.actx.createOscillator();
+          const gain = this.actx.createGain();
+          osc.type = t;
+          osc.frequency.setValueAtTime(freq, this.actx.currentTime);
+          gain.gain.setValueAtTime(0.15, this.actx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.actx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(this.actx.destination);
+          osc.start();
+          osc.stop(this.actx.currentTime + duration);
+        },
+        paddleHit() {
+          this.playTone(440, 0.05);
+        },
+        wallBounce() {
+          this.playTone(220, 0.03);
+        },
+        score() {
+          const self = this;
+          const notes = [330, 440, 660];
+          notes.forEach(function (freq, i) {
+            setTimeout(function () {
+              self.playTone(freq, 0.05);
+            }, i * 80);
+          });
+        },
+        gameOver() {
+          if (!this.actx) return;
+          const osc = this.actx.createOscillator();
+          const gain = this.actx.createGain();
+          osc.type = "square";
+          osc.frequency.setValueAtTime(440, this.actx.currentTime);
+          osc.frequency.linearRampToValueAtTime(110, this.actx.currentTime + 0.5);
+          gain.gain.setValueAtTime(0.15, this.actx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.actx.currentTime + 0.5);
+          osc.connect(gain);
+          gain.connect(this.actx.destination);
+          osc.start();
+          osc.stop(this.actx.currentTime + 0.5);
+        },
+        menuSelect() {
+          this.playTone(880, 0.08);
+        },
+      };
+
       // ── Input ──────────────────────────────────────────────────────────────
       const keysDown = {};
       const GAME_KEYS = ["w", "s", "arrowup", "arrowdown", " ", "enter", "1", "2"];
 
-      document.addEventListener("keydown", (e) => {
+      document.addEventListener("keydown", function (e) {
         const k = e.key.toLowerCase();
         if (GAME_KEYS.includes(k)) e.preventDefault();
+        AudioManager.init();
         keysDown[k] = true;
       });
-      document.addEventListener("keyup", (e) => {
+      document.addEventListener("keyup", function (e) {
         keysDown[e.key.toLowerCase()] = false;
       });
+      document.addEventListener("click", function () {
+        AudioManager.init();
+      });
+
+      // ── Screen Effects ─────────────────────────────────────────────────────
+      let shakeTimer = 0;
+      const shakeMagnitude = 8;
+      let flashTimer = 0;
+      let flashColor = COLOR_WHITE;
+
+      function triggerScoreEffect(color) {
+        shakeTimer = 0.3;
+        flashTimer = 0.2;
+        flashColor = color;
+      }
 
       // ── Paddle ─────────────────────────────────────────────────────────────
       function makePaddle(x, color) {
@@ -78,10 +150,16 @@
             this.y = Math.max(0, Math.min(H - this.height, this.y));
           },
           draw() {
-            ctx.fillStyle = this.color;
+            // Inner glow pass
             ctx.shadowColor = this.color;
-            ctx.shadowBlur = 12;
+            ctx.shadowBlur = 15;
+            ctx.fillStyle = this.color;
             ctx.fillRect(this.x, this.y, this.width, this.height);
+            // Outer bloom pass
+            ctx.shadowBlur = 30;
+            ctx.globalAlpha = 0.3;
+            ctx.fillRect(this.x, this.y, this.width, this.height);
+            ctx.globalAlpha = 1.0;
             ctx.shadowBlur = 0;
           },
         };
@@ -96,10 +174,12 @@
         speed: BALL_SPEED_INIT,
         size: BALL_SIZE,
         lastScorer: 1,
+        trail: [],
         reset() {
           this.x = W / 2;
           this.y = H / 2;
           this.speed = BALL_SPEED_INIT;
+          this.trail = [];
           const angle = ((Math.random() * 60 - 30) * Math.PI) / 180;
           const dir = this.lastScorer === 1 ? 1 : -1;
           this.vx = dir * this.speed * Math.cos(angle);
@@ -111,22 +191,45 @@
           if (this.y - this.size / 2 < 0) {
             this.y = this.size / 2;
             this.vy = Math.abs(this.vy);
+            AudioManager.wallBounce();
           }
           if (this.y + this.size / 2 > H) {
             this.y = H - this.size / 2;
             this.vy = -Math.abs(this.vy);
+            AudioManager.wallBounce();
           }
+          this.trail.push({ x: this.x, y: this.y });
+          if (this.trail.length > 10) this.trail.shift();
         },
         draw() {
-          ctx.fillStyle = COLOR_WHITE;
+          const r = this.size / 2;
+          // Ball trail
+          for (let i = 0; i < this.trail.length; i++) {
+            const t = this.trail[i];
+            const progress = this.trail.length > 1 ? i / (this.trail.length - 1) : 1;
+            const trailR = 2 + (this.size * 0.8 - 2) * progress;
+            const trailAlpha = 0.05 + 0.35 * progress;
+            ctx.globalAlpha = trailAlpha;
+            ctx.fillStyle = COLOR_WHITE;
+            ctx.beginPath();
+            ctx.arc(t.x, t.y, trailR, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1.0;
+          // Inner glow pass
           ctx.shadowColor = COLOR_WHITE;
-          ctx.shadowBlur = 10;
-          ctx.fillRect(
-            this.x - this.size / 2,
-            this.y - this.size / 2,
-            this.size,
-            this.size
-          );
+          ctx.shadowBlur = 15;
+          ctx.fillStyle = COLOR_WHITE;
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, r, 0, Math.PI * 2);
+          ctx.fill();
+          // Outer bloom pass
+          ctx.shadowBlur = 25;
+          ctx.globalAlpha = 0.4;
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1.0;
           ctx.shadowBlur = 0;
         },
       };
@@ -138,10 +241,9 @@
         update(dt, paddle) {
           const now = performance.now();
           if (now - this.lastOffsetTime > 500) {
-            this.offset = (Math.random() * 60 - 30);
+            this.offset = Math.random() * 60 - 30;
             this.lastOffsetTime = now;
           }
-          // Only react when ball is on AI's half
           if (ball.x > W / 2) {
             const target = ball.y + this.offset - paddle.height / 2;
             const aiSpeed = 0.85 * PADDLE_SPEED;
@@ -183,14 +285,16 @@
           const dir = isLeft ? 1 : -1;
           ball.vx = dir * ball.speed * Math.cos(bounceAngle);
           ball.vy = ball.speed * Math.sin(bounceAngle);
+          AudioManager.paddleHit();
         }
       }
 
       // ── Game State ─────────────────────────────────────────────────────────
       let state = STATE.TITLE;
-      let mode = 1; // 1 = single player, 2 = two player
+      let mode = 1;
       let blink = false;
       let blinkTimer = 0;
+      let neonTimer = 0;
       let highScore = parseInt(localStorage.getItem("ponglix_highscore") || "0", 10);
       if (isNaN(highScore) || highScore < 0) highScore = 0;
       let winnerLabel = "";
@@ -244,21 +348,28 @@
       // ── Update ─────────────────────────────────────────────────────────────
       function update(dt) {
         blinkTimer += dt;
+        neonTimer += dt;
         if (blinkTimer >= 0.5) {
           blink = !blink;
           blinkTimer = 0;
         }
 
+        if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
+        if (flashTimer > 0) flashTimer = Math.max(0, flashTimer - dt);
+
         if (state === STATE.TITLE) {
           if (enterPressed()) {
+            AudioManager.menuSelect();
             state = STATE.MODE_SELECT;
           }
         } else if (state === STATE.MODE_SELECT) {
           if (key1Pressed()) {
+            AudioManager.menuSelect();
             mode = 1;
             initGame();
             state = STATE.PLAY;
           } else if (key2Pressed()) {
+            AudioManager.menuSelect();
             mode = 2;
             initGame();
             state = STATE.PLAY;
@@ -284,8 +395,11 @@
             if (p2.score >= WIN_SCORE) {
               winnerLabel = "PLAYER 2 WINS!";
               saveHighScore();
+              AudioManager.gameOver();
               state = STATE.GAME_OVER;
             } else {
+              AudioManager.score();
+              triggerScoreEffect(COLOR_MAGENTA);
               ball.reset();
             }
           } else if (ball.x - ball.size / 2 > W) {
@@ -294,8 +408,11 @@
             if (p1.score >= WIN_SCORE) {
               winnerLabel = "PLAYER 1 WINS!";
               saveHighScore();
+              AudioManager.gameOver();
               state = STATE.GAME_OVER;
             } else {
+              AudioManager.score();
+              triggerScoreEffect(COLOR_CYAN);
               ball.reset();
             }
           }
@@ -305,6 +422,7 @@
           }
         } else if (state === STATE.GAME_OVER) {
           if (enterPressed()) {
+            AudioManager.menuSelect();
             state = STATE.TITLE;
           }
         }
@@ -319,14 +437,26 @@
       }
 
       // ── Draw ───────────────────────────────────────────────────────────────
+      function drawScanlines() {
+        ctx.fillStyle = "#ffffff";
+        ctx.globalAlpha = 0.03;
+        for (let y = 0; y < H; y += 4) {
+          ctx.fillRect(0, y, W, 1);
+        }
+        ctx.globalAlpha = 1.0;
+      }
+
       function drawCenterLine() {
-        ctx.fillStyle = COLOR_GRAY;
+        ctx.fillStyle = "#006666";
+        ctx.shadowColor = COLOR_CYAN;
+        ctx.shadowBlur = 5;
         const dashH = 15;
         const gap = 10;
         const x = W / 2 - 2;
         for (let y = 0; y < H; y += dashH + gap) {
           ctx.fillRect(x, y, 4, dashH);
         }
+        ctx.shadowBlur = 0;
       }
 
       function drawHUD() {
@@ -336,12 +466,12 @@
 
         ctx.fillStyle = COLOR_CYAN;
         ctx.shadowColor = COLOR_CYAN;
-        ctx.shadowBlur = 8;
+        ctx.shadowBlur = 10;
         ctx.fillText(String(p1.score), W / 4, 20);
 
         ctx.fillStyle = COLOR_MAGENTA;
         ctx.shadowColor = COLOR_MAGENTA;
-        ctx.shadowBlur = 8;
+        ctx.shadowBlur = 10;
         ctx.fillText(String(p2.score), (3 * W) / 4, 20);
 
         ctx.shadowBlur = 0;
@@ -352,13 +482,14 @@
       }
 
       function drawTitle() {
-        ctx.clearRect(0, 0, W, H);
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
 
+        // Pulsing neon: alternate cyan/magenta every 2 seconds
+        const neonColor = Math.floor(neonTimer / 2) % 2 === 0 ? COLOR_CYAN : COLOR_MAGENTA;
         ctx.font = "bold 48px monospace";
-        ctx.fillStyle = COLOR_CYAN;
-        ctx.shadowColor = COLOR_CYAN;
+        ctx.fillStyle = neonColor;
+        ctx.shadowColor = neonColor;
         ctx.shadowBlur = 20;
         ctx.fillText("PONGLIX", W / 2, H / 2 - 80);
 
@@ -372,10 +503,14 @@
           ctx.font = "18px monospace";
           ctx.fillText("PRESS ENTER TO START", W / 2, H / 2 + 40);
         }
+
+        // Controls guide
+        ctx.fillStyle = "#888888";
+        ctx.font = "14px monospace";
+        ctx.fillText("P1: W/S  |  P2: \u2191/\u2193  |  PAUSE: SPACE", W / 2, H / 2 + 90);
       }
 
       function drawModeSelect() {
-        ctx.clearRect(0, 0, W, H);
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
 
@@ -388,14 +523,13 @@
 
         ctx.font = "22px monospace";
         ctx.fillStyle = COLOR_CYAN;
-        ctx.fillText("1  —  SINGLE PLAYER  (vs AI)", W / 2, H / 2);
+        ctx.fillText("1  \u2014  SINGLE PLAYER  (vs AI)", W / 2, H / 2);
 
         ctx.fillStyle = COLOR_MAGENTA;
-        ctx.fillText("2  —  TWO PLAYERS  (local)", W / 2, H / 2 + 50);
+        ctx.fillText("2  \u2014  TWO PLAYERS  (local)", W / 2, H / 2 + 50);
       }
 
       function drawPlay() {
-        ctx.clearRect(0, 0, W, H);
         drawCenterLine();
         p1.draw();
         p2.draw();
@@ -423,7 +557,6 @@
       }
 
       function drawGameOver() {
-        ctx.clearRect(0, 0, W, H);
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
 
@@ -437,7 +570,7 @@
 
         ctx.font = "24px monospace";
         ctx.fillStyle = COLOR_WHITE;
-        ctx.fillText(p1.score + "  —  " + p2.score, W / 2, H / 2 - 30);
+        ctx.fillText(p1.score + "  \u2014  " + p2.score, W / 2, H / 2 - 30);
 
         ctx.font = "16px monospace";
         ctx.fillStyle = COLOR_GRAY;
@@ -451,6 +584,22 @@
       }
 
       function draw() {
+        ctx.clearRect(0, 0, W, H);
+
+        // CRT scanlines (underneath everything)
+        drawScanlines();
+
+        // Screen shake wraps all game content
+        const doShake = shakeTimer > 0;
+        if (doShake) {
+          ctx.save();
+          const mag = shakeMagnitude * (shakeTimer / 0.3);
+          ctx.translate(
+            (Math.random() * 2 - 1) * mag,
+            (Math.random() * 2 - 1) * mag
+          );
+        }
+
         if (state === STATE.TITLE) {
           drawTitle();
         } else if (state === STATE.MODE_SELECT) {
@@ -461,6 +610,18 @@
           drawPaused();
         } else if (state === STATE.GAME_OVER) {
           drawGameOver();
+        }
+
+        if (doShake) {
+          ctx.restore();
+        }
+
+        // Score flash overlay (not affected by shake)
+        if (flashTimer > 0) {
+          ctx.fillStyle = flashColor;
+          ctx.globalAlpha = (flashTimer / 0.2) * 0.3;
+          ctx.fillRect(0, 0, W, H);
+          ctx.globalAlpha = 1.0;
         }
       }
 
@@ -478,7 +639,7 @@
       }
 
       // ── Init ───────────────────────────────────────────────────────────────
-      document.addEventListener("DOMContentLoaded", () => {
+      document.addEventListener("DOMContentLoaded", function () {
         canvas.width = W;
         canvas.height = H;
         p1 = makePaddle(20, COLOR_CYAN);
