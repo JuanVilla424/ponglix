@@ -2,11 +2,16 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>Ponglix</title>
     <style>
+      html,
       body {
         margin: 0;
+        padding: 0;
+        overscroll-behavior: none;
+      }
+      body {
         overflow: hidden;
         background: #0a0a0a;
         display: flex;
@@ -18,11 +23,63 @@
       canvas {
         display: block;
         background: #0a0a0a;
+        max-width: 100vw;
+        max-height: 100vh;
+      }
+      .touch-hint {
+        display: none;
+        position: fixed;
+        top: 50%;
+        transform: translateY(-50%);
+        flex-direction: column;
+        align-items: center;
+        gap: 40px;
+        pointer-events: none;
+        z-index: 10;
+      }
+      .touch-left {
+        left: 10px;
+      }
+      .touch-right {
+        right: 10px;
+      }
+      .touch-arrow {
+        font-size: 28px;
+        color: rgba(255, 255, 255, 0.3);
+        line-height: 1;
+      }
+      #rotate-hint {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.9);
+        z-index: 100;
+        justify-content: center;
+        align-items: center;
+        color: #fff;
+        font-family: monospace;
+        font-size: 20px;
+        text-align: center;
+        line-height: 1.5;
+      }
+      @media (hover: none) and (pointer: coarse) {
+        .touch-hint {
+          display: flex;
+        }
       }
     </style>
   </head>
   <body>
     <canvas id="game"></canvas>
+    <div class="touch-hint touch-left">
+      <span class="touch-arrow">&#9650;</span>
+      <span class="touch-arrow">&#9660;</span>
+    </div>
+    <div class="touch-hint touch-right">
+      <span class="touch-arrow">&#9650;</span>
+      <span class="touch-arrow">&#9660;</span>
+    </div>
+    <div id="rotate-hint">ROTATE DEVICE<br />FOR BEST EXPERIENCE</div>
     <script>
       // ── Constants ──────────────────────────────────────────────────────────
       const W = 800;
@@ -44,10 +101,35 @@
       const COLOR_GRAY = "#333333";
 
       const STATE = { TITLE: 0, MODE_SELECT: 1, PLAY: 2, PAUSED: 3, GAME_OVER: 4 };
+      const isTouchDevice = "ontouchstart" in window || navigator.maxTouchPoints > 0;
 
       // ── Canvas & Context ───────────────────────────────────────────────────
       const canvas = document.getElementById("game");
       const ctx = canvas.getContext("2d");
+
+      // ── Responsive Scaling ─────────────────────────────────────────────────
+      function resizeCanvas() {
+        const scale = Math.min(window.innerWidth / W, window.innerHeight / H);
+        canvas.style.width = W * scale + "px";
+        canvas.style.height = H * scale + "px";
+      }
+      window.addEventListener("resize", resizeCanvas);
+
+      // ── Touch State ────────────────────────────────────────────────────────
+      const touchState = { leftY: null, rightY: null };
+
+      // ── Orientation Check ──────────────────────────────────────────────────
+      function checkOrientation() {
+        const hint = document.getElementById("rotate-hint");
+        if (hint) {
+          if (isTouchDevice && window.innerHeight > window.innerWidth) {
+            hint.style.display = "flex";
+          } else {
+            hint.style.display = "none";
+          }
+        }
+      }
+      window.addEventListener("resize", checkOrientation);
 
       // ── Audio Manager ──────────────────────────────────────────────────────
       const AudioManager = {
@@ -122,6 +204,97 @@
         AudioManager.init();
       });
 
+      // ── Touch Input ────────────────────────────────────────────────────────
+      function updateTouchTargets(e) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = W / rect.width;
+        const scaleY = H / rect.height;
+        touchState.leftY = null;
+        touchState.rightY = null;
+        for (let i = 0; i < e.touches.length; i++) {
+          const t = e.touches[i];
+          const cx = (t.clientX - rect.left) * scaleX;
+          const cy = (t.clientY - rect.top) * scaleY;
+          if (mode === 1) {
+            touchState.leftY = cy;
+          } else if (cx < W / 2) {
+            touchState.leftY = cy;
+          } else {
+            touchState.rightY = cy;
+          }
+        }
+      }
+
+      canvas.addEventListener(
+        "touchstart",
+        function (e) {
+          e.preventDefault();
+          AudioManager.init();
+          if (state === STATE.TITLE || state === STATE.GAME_OVER) {
+            keysDown["enter"] = true;
+            setTimeout(function () {
+              keysDown["enter"] = false;
+            }, 100);
+            return;
+          }
+          if (state === STATE.MODE_SELECT) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = W / rect.width;
+            const cx = (e.touches[0].clientX - rect.left) * scaleX;
+            if (cx < W / 2) {
+              keysDown["1"] = true;
+              setTimeout(function () {
+                keysDown["1"] = false;
+              }, 100);
+            } else {
+              keysDown["2"] = true;
+              setTimeout(function () {
+                keysDown["2"] = false;
+              }, 100);
+            }
+            return;
+          }
+          if (state === STATE.PLAY || state === STATE.PAUSED) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = W / rect.width;
+            const cx = (e.touches[0].clientX - rect.left) * scaleX;
+            if (cx > W * 0.4 && cx < W * 0.6) {
+              keysDown[" "] = true;
+              setTimeout(function () {
+                keysDown[" "] = false;
+              }, 100);
+              return;
+            }
+            updateTouchTargets(e);
+          }
+        },
+        { passive: false }
+      );
+
+      canvas.addEventListener(
+        "touchmove",
+        function (e) {
+          e.preventDefault();
+          if (state === STATE.PLAY) {
+            updateTouchTargets(e);
+          }
+        },
+        { passive: false }
+      );
+
+      canvas.addEventListener(
+        "touchend",
+        function (e) {
+          e.preventDefault();
+          touchState.leftY = null;
+          touchState.rightY = null;
+          if (e.touches.length > 0) {
+            updateTouchTargets(e);
+          }
+        },
+        { passive: false }
+      );
+
       // ── Screen Effects ─────────────────────────────────────────────────────
       let shakeTimer = 0;
       const shakeMagnitude = 8;
@@ -144,9 +317,20 @@
           speed: PADDLE_SPEED,
           score: 0,
           color,
-          update(dt, upKey, downKey) {
-            if (keysDown[upKey]) this.y -= this.speed * dt;
-            if (keysDown[downKey]) this.y += this.speed * dt;
+          update(dt, upKey, downKey, touchTargetY) {
+            if (touchTargetY !== null && touchTargetY !== undefined) {
+              const target = touchTargetY - this.height / 2;
+              const diff = target - this.y;
+              const maxMove = this.speed * dt;
+              if (Math.abs(diff) <= maxMove) {
+                this.y = target;
+              } else {
+                this.y += Math.sign(diff) * maxMove;
+              }
+            } else {
+              if (keysDown[upKey]) this.y -= this.speed * dt;
+              if (keysDown[downKey]) this.y += this.speed * dt;
+            }
             this.y = Math.max(0, Math.min(H - this.height, this.y));
           },
           draw() {
@@ -379,11 +563,11 @@
             state = STATE.PAUSED;
             return;
           }
-          p1.update(dt, "w", "s");
+          p1.update(dt, "w", "s", touchState.leftY);
           if (mode === 1) {
             ai.update(dt, p2);
           } else {
-            p2.update(dt, "arrowup", "arrowdown");
+            p2.update(dt, "arrowup", "arrowdown", touchState.rightY);
           }
           ball.update(dt);
           checkPaddleCollision(p1, true);
@@ -501,7 +685,7 @@
         if (blink) {
           ctx.fillStyle = COLOR_WHITE;
           ctx.font = "18px monospace";
-          ctx.fillText("PRESS ENTER TO START", W / 2, H / 2 + 40);
+          ctx.fillText(isTouchDevice ? "TAP TO START" : "PRESS ENTER TO START", W / 2, H / 2 + 40);
         }
 
         // Controls guide
@@ -527,6 +711,12 @@
 
         ctx.fillStyle = COLOR_MAGENTA;
         ctx.fillText("2  \u2014  TWO PLAYERS  (local)", W / 2, H / 2 + 50);
+        if (isTouchDevice) {
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = "#888888";
+          ctx.font = "14px monospace";
+          ctx.fillText("TAP LEFT \u2014 1P  |  TAP RIGHT \u2014 2P", W / 2, H / 2 + 110);
+        }
       }
 
       function drawPlay() {
@@ -553,7 +743,7 @@
 
         ctx.font = "18px monospace";
         ctx.fillStyle = COLOR_GRAY;
-        ctx.fillText("PRESS SPACE TO RESUME", W / 2, H / 2 + 30);
+        ctx.fillText(isTouchDevice ? "TAP CENTER TO RESUME" : "PRESS SPACE TO RESUME", W / 2, H / 2 + 30);
       }
 
       function drawGameOver() {
@@ -579,7 +769,7 @@
         if (blink) {
           ctx.fillStyle = COLOR_WHITE;
           ctx.font = "18px monospace";
-          ctx.fillText("PRESS ENTER TO RESTART", W / 2, H / 2 + 70);
+          ctx.fillText(isTouchDevice ? "TAP TO RESTART" : "PRESS ENTER TO RESTART", W / 2, H / 2 + 70);
         }
       }
 
@@ -640,8 +830,12 @@
 
       // ── Init ───────────────────────────────────────────────────────────────
       document.addEventListener("DOMContentLoaded", function () {
-        canvas.width = W;
-        canvas.height = H;
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+        ctx.scale(dpr, dpr);
+        resizeCanvas();
+        checkOrientation();
         p1 = makePaddle(20, COLOR_CYAN);
         p2 = makePaddle(W - 20 - PADDLE_W, COLOR_MAGENTA);
         requestAnimationFrame(loop);
