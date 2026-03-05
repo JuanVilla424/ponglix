@@ -1,7 +1,7 @@
 # 🏓 Ponglix
 
 [![Language](https://img.shields.io/badge/Language-HTML%2FJS-orange.svg)](index.html)
-[![Version](https://img.shields.io/badge/Version-0.0.1-blue.svg)](package.json)
+[![Version](https://img.shields.io/badge/Version-0.1.0-blue.svg)](package.json)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Status](https://img.shields.io/badge/Status-Active-brightgreen.svg)]()
 [![GitHub Pages](https://img.shields.io/badge/Deploy-GitHub%20Pages-blue.svg)](https://JuanVilla424.github.io/ponglix/)
