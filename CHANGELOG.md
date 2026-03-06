@@ -1,3 +1,15 @@
+## [0.1.1] - 2026-03-05
+
+### Bug Fixes
+
+- **core**: add content security policy meta tag to prevent injection and clickjacking (`patch candidate`)
+- **core**: upload only index.html dist artifact in github pages deploy (`patch candidate`)
+
+### Documentation
+
+- **core**: update changelog
+- **core**: update version badge to 0.1.0 (`patch candidate`)
+
 ## [0.1.0] - 2026-03-05
 
 ### Features

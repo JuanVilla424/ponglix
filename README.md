@@ -1,12 +1,12 @@
 # 🏓 Ponglix
 
 [![Language](https://img.shields.io/badge/Language-HTML%2FJS-orange.svg)](index.html)
-[![Version](https://img.shields.io/badge/Version-0.1.0-blue.svg)](package.json)
+[![Version](https://img.shields.io/badge/Version-0.1.1-blue.svg)](package.json)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Status](https://img.shields.io/badge/Status-Active-brightgreen.svg)]()
 [![GitHub Pages](https://img.shields.io/badge/Deploy-GitHub%20Pages-blue.svg)](https://JuanVilla424.github.io/ponglix/)
 
-A retro neon Pong game built with pure HTML5 Canvas and vanilla JavaScript. Zero dependencies, single file, synthesized sound effects via Web Audio API.
+A retro neon Pong game built with pure HTML5 Canvas and vanilla JavaScript. Zero dependencies, single file, synthesized sound effects via Web Audio API. **Built entirely by AI** — every line of code, every commit, and every deployment was produced autonomously by [teamoon](https://github.com/JuanVilla424/teamoon) AI autopilot.
 
 **🎮 Live demo:** https://JuanVilla424.github.io/ponglix/
 
@@ -15,6 +15,7 @@ A retro neon Pong game built with pure HTML5 Canvas and vanilla JavaScript. Zero
 ## 📚 Table of Contents
 
 - [🌟 Features](#-features)
+- [🎮 Iterations](#-iterations)
 - [🚀 Getting Started](#-getting-started)
   - [📋 Prerequisites](#-prerequisites)
   - [🔨 Installation](#-installation)
@@ -38,6 +39,17 @@ A retro neon Pong game built with pure HTML5 Canvas and vanilla JavaScript. Zero
 - **Responsive design** — Canvas scales to fit any viewport while maintaining 800x600 internal resolution
 - **Score to 11** — Classic Pong win condition
 - **localStorage high score** — Persistent personal best across sessions
+
+---
+
+## 🎮 Iterations
+
+| Game                                                                  | Play                                                                          |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| [Stakka](https://github.com/JuanVilla424/stakka) — Tetris             | [juanvilla424.github.io/stakka](https://juanvilla424.github.io/stakka/)       |
+| [Invadrix](https://github.com/JuanVilla424/invadrix) — Space Invaders | [juanvilla424.github.io/invadrix](https://juanvilla424.github.io/invadrix/)   |
+| [PixelSnek](https://github.com/JuanVilla424/pixelsnek) — Snake        | [juanvilla424.github.io/pixelsnek](https://juanvilla424.github.io/pixelsnek/) |
+| [Ponglix](https://github.com/JuanVilla424/ponglix) — Pong             | [juanvilla424.github.io/ponglix](https://juanvilla424.github.io/ponglix/)     |
 
 ---
 
