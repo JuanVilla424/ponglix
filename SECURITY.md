@@ -8,7 +8,7 @@ We provide security updates for the following versions of our project:
 
 | Version | Status    | Secure |
 | ------- | --------- | ------ |
-| 0.0.1   | Supported | Yes    |
+| 0.1.1   | Supported | Yes    |
 
 ## 🛡️ Security Practices
 
