@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-sM6yDqPnCq2zKuPtyoTVFfYWvfqwX7qnpxPz7ygo5vw='; style-src 'sha256-iaqhuXVyLbLIx1Y9EAndJPHn7BbcqT5Z94aLIuP6VVc='; connect-src 'none'; img-src 'none'; media-src 'none'; object-src 'none'; form-action 'none'; worker-src 'none'; base-uri 'self'; frame-ancestors 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IN3DOXTLpxz7Mz6gH90oCYiGgz5XjJnPQ0jtXY+Oz5I='; style-src 'sha256-iaqhuXVyLbLIx1Y9EAndJPHn7BbcqT5Z94aLIuP6VVc='; connect-src 'none'; img-src 'none'; media-src 'none'; object-src 'none'; form-action 'none'; worker-src 'none'; base-uri 'self'; frame-ancestors 'none'" />
     <meta name="referrer" content="no-referrer" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>Ponglix</title>
@@ -483,7 +483,7 @@
       let blinkTimer = 0;
       let neonTimer = 0;
       let highScore = parseInt(localStorage.getItem("ponglix_highscore") || "0", 10);
-      if (isNaN(highScore) || highScore < 0) highScore = 0;
+      if (isNaN(highScore) || highScore < 0 || highScore > WIN_SCORE * 2) highScore = 0;
       let winnerLabel = "";
       let lastTimestamp = null;
 
